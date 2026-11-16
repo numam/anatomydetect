@@ -54,3 +54,29 @@ Join our community of developers creating universal apps.
 
 - [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
 - [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+
+## Backend deteksi
+
+Backend Python berada di `backend/`, di luar `src/app/` agar tidak dianggap sebagai rute Expo Router. File model `backend/models/yolo8_best.pt` dan `backend/models/yolo26_best.pt` dimuat secara lazy: masing-masing baru dimuat pada request pertama yang memilih model tersebut, lalu dipakai ulang sampai proses server berhenti.
+
+YOLOv8 dan YOLO26 adalah generasi arsitektur model, bukan versi Python yang harus dipasang bersamaan. Backend memakai satu versi Ultralytics yang mendukung keduanya. Checkpoint standar Ultralytics biasanya dapat dipakai bersama, tetapi checkpoint dari fork atau komponen kustom mungkin memerlukan lingkungan terpisah; kompatibilitas checkpoint perlu dikonfirmasi lewat inference nyata.
+
+### Menjalankan backend
+
+Di Windows PowerShell:
+
+```powershell
+cd backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m uvicorn main:app --host 0.0.0.0 --port 8000 --workers 1
+```
+
+Server menyediakan `GET /api/health` dan `POST /api/detect/yolo8` atau `POST /api/detect/yolo26` dengan gambar multipart pada field `file`. Hasil mencakup koordinat bounding box dalam piksel gambar asli. Model dimuat satu kali per worker; gunakan satu worker agar model tidak digandakan di RAM/VRAM.
+
+Untuk Expo Go dalam mode LAN, aplikasi otomatis memakai host Expo yang sedang aktif untuk mengakses backend di port 8000. Dengan demikian, alamat backend mengikuti IP komputer saat berganti jaringan Wi-Fi; pastikan ponsel dan komputer berada di jaringan yang sama dan firewall mengizinkan koneksi masuk pada port 8000. `EXPO_PUBLIC_API_URL` di `.env` bersifat opsional dan dapat digunakan untuk override, misalnya `http://10.0.2.2:8000` untuk emulator Android atau `http://localhost:8000` untuk simulator iOS. Muat ulang Expo setelah mengubah override.
+
+Request inferensi diantrekan dengan batas satu inferensi aktif secara default untuk menjaga penggunaan memori. Atur `MAX_CONCURRENT_INFERENCES` hanya jika RAM/VRAM server cukup. Konfigurasi model, perangkat, batas ukuran gambar, dan CORS dapat diubah lewat `YOLO8_MODEL_PATH`, `YOLO26_MODEL_PATH`, `YOLO_DEVICE`, `MAX_IMAGE_BYTES`, `MAX_IMAGE_PIXELS`, dan `CORS_ORIGINS`.
+
+Jalankan backend pada server yang dipercaya. Batasi `CORS_ORIGINS` untuk deployment web, dan jangan mengekspos server development langsung ke internet.
