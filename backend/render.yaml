@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: chickquality-backend
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uvicorn main:app --host 0.0.0.0 --port $PORT --workers 1
+    envVars:
+      - key: YOLO_IMGSZ
+        value: "960"
+      - key: YOLO_CONF
+        value: "0.20"
+      - key: CORS_ORIGINS
+        value: "*"

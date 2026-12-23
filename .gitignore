@@ -31,6 +31,7 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
 
 # typescript
@@ -38,6 +39,23 @@ yarn-error.*
 
 example
 
-# generated native folders
+# generated native folders & Android build artifacts
 /ios
-/android
+android/.gradle/
+android/.cxx/
+android/build/
+android/app/build/
+android/app/.cxx/
+android/local.properties
+
+# JVM crash logs
+hs_err_pid*.log
+replay_pid*.log
+
+# Large exported ONNX models (regenerate from backend/models/best.pt)
+*.onnx
+
+# Python backend
+__pycache__/
+.pytest_cache/
+.venv/

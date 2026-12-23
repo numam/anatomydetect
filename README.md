@@ -57,9 +57,7 @@ Join our community of developers creating universal apps.
 
 ## Backend deteksi
 
-Backend Python berada di `backend/`, di luar `src/app/` agar tidak dianggap sebagai rute Expo Router. File model `backend/models/yolo8_best.pt` dan `backend/models/yolo26_best.pt` dimuat secara lazy: masing-masing baru dimuat pada request pertama yang memilih model tersebut, lalu dipakai ulang sampai proses server berhenti.
-
-YOLOv8 dan YOLO26 adalah generasi arsitektur model, bukan versi Python yang harus dipasang bersamaan. Backend memakai satu versi Ultralytics yang mendukung keduanya. Checkpoint standar Ultralytics biasanya dapat dipakai bersama, tetapi checkpoint dari fork atau komponen kustom mungkin memerlukan lingkungan terpisah; kompatibilitas checkpoint perlu dikonfirmasi lewat inference nyata.
+Backend Python berada di `backend/`, di luar `src/app/` agar tidak dianggap sebagai rute Expo Router. Backend menggunakan satu model terbaru **YOLO26m-960 (OBB)** di `backend/models/best.pt` yang dimuat secara lazy pada request pertama, lalu dipakai ulang sampai proses server berhenti.
 
 ### Menjalankan backend
 
@@ -73,10 +71,21 @@ python -m pip install -r requirements.txt
 python -m uvicorn main:app --host 0.0.0.0 --port 8000 --workers 1
 ```
 
-Server menyediakan `GET /api/health` dan `POST /api/detect/yolo8` atau `POST /api/detect/yolo26` dengan gambar multipart pada field `file`. Hasil mencakup koordinat bounding box dalam piksel gambar asli. Model dimuat satu kali per worker; gunakan satu worker agar model tidak digandakan di RAM/VRAM.
+Server menyediakan `GET /api/health`, `POST /api/detect` (atau `POST /api/detect/yolo26m`), dan `POST /api/render` (atau `POST /api/render/yolo26m`) dengan gambar multipart pada field `file`. Hasil mencakup koordinat bounding box & polygon OBB dalam piksel gambar asli. Model dimuat satu kali per worker; gunakan satu worker agar model tidak digandakan di RAM/VRAM.
 
-Untuk Expo Go dalam mode LAN, aplikasi otomatis memakai host Expo yang sedang aktif untuk mengakses backend di port 8000. Dengan demikian, alamat backend mengikuti IP komputer saat berganti jaringan Wi-Fi; pastikan ponsel dan komputer berada di jaringan yang sama dan firewall mengizinkan koneksi masuk pada port 8000. `EXPO_PUBLIC_API_URL` di `.env` bersifat opsional dan dapat digunakan untuk override, misalnya `http://10.0.2.2:8000` untuk emulator Android atau `http://localhost:8000` untuk simulator iOS. Muat ulang Expo setelah mengubah override.
+### Develop langsung ke HP Android via kabel USB (tanpa Expo Go)
 
-Request inferensi diantrekan dengan batas satu inferensi aktif secara default untuk menjaga penggunaan memori. Atur `MAX_CONCURRENT_INFERENCES` hanya jika RAM/VRAM server cukup. Konfigurasi model, perangkat, batas ukuran gambar, dan CORS dapat diubah lewat `YOLO8_MODEL_PATH`, `YOLO26_MODEL_PATH`, `YOLO_DEVICE`, `MAX_IMAGE_BYTES`, `MAX_IMAGE_PIXELS`, dan `CORS_ORIGINS`.
+Proyek ini memakai `expo-dev-client` sehingga dapat di-build & dijalankan langsung di HP Android lewat kabel data USB (dengan `adb reverse` untuk Metro port `8081` dan backend port `8000` di `http://127.0.0.1:8000`, tanpa ngrok/Expo Go):
+
+1. Pastikan di HP Android (khusus Xiaomi/HyperOS) sudah aktif di **Developer options**:
+   - **USB debugging**
+   - **Install via USB**
+   - **USB debugging (Security settings)** (jika tersedia)
+2. Jalankan backend Python di terminal 1 (`uvicorn main:app --host 0.0.0.0 --port 8000 --workers 1`).
+3. Cek koneksi USB: `npm run android:usb:check`
+4. Pertama kali (build & install Development Build APK ke HP via USB): `npm run android:usb:build`
+5. Sesi develop harian (APK sudah terpasang di HP): `npm run android:usb`
+
+Request inferensi diantrekan dengan batas satu inferensi aktif secara default untuk menjaga penggunaan memori. Atur `MAX_CONCURRENT_INFERENCES` hanya jika RAM/VRAM server cukup. Konfigurasi model, perangkat, batas ukuran gambar, dan CORS dapat diubah lewat `YOLO_MODEL_PATH`, `YOLO_IMGSZ`, `YOLO_CONF`, `YOLO_DEVICE`, `MAX_IMAGE_BYTES`, `MAX_IMAGE_PIXELS`, dan `CORS_ORIGINS`.
 
 Jalankan backend pada server yang dipercaya. Batasi `CORS_ORIGINS` untuk deployment web, dan jangan mengekspos server development langsung ke internet.
